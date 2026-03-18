@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>نظام المحاسبة - الأستاذ محمد قنبور</title>
+    <style>
+        /* التنسيق باللون الخمري والأسود */
+        body {
+            background-color: #000;
+            color: #800000; /* اللون الخمري */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #splash-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            background: #111;
+            padding: 20px;
+            border: 2px solid #800000;
+            border-radius: 15px;
+            box-shadow: 0 0 20px #800000;
+            display: none;
+        }
+
+        h1, h2 { text-align: center; color: #800000; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #ccc; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #800000;
+            color: #fff;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #800000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        button:hover { background: #a00000; }
+
+        .balance-card {
+            background: #800000;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 10px;
+            font-size: 1.2em;
+            margin: 20px 0;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; color: #eee; }
+        th, td { border: 1px solid #333; padding: 10px; text-align: center; }
+        th { background: #800000; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <h2 style="font-size: 2em;">تطوير البرنامج تم عن طريق</h2>
+        <h1 style="color: #fff; font-size: 2.5em;">الاستاذ محمد أحمد قنبور</h1>
+    </div>
+
+    <div id="login-section" class="container">
+        <h1>تسجيل الدخول</h1>
+        <div class="input-group">
+            <input type="password" id="pass-input" placeholder="أدخل كلمة المرور">
+        </div>
+        <button onclick="checkLogin()">دخول</button>
+    </div>
+
+    <div id="main-app" class="container">
+        <h2>نظام المحاسبة الشهري</h2>
+        <p style="text-align: center; color: #aaa;">بإشراف الأستاذ محمد قنبور</p>
+        
+        <select id="month-select" onchange="updateUI()">
+            <option value="يناير">يناير</option>
+            <option value="فبراير">فبراير</option>
+            <option value="مارس">مارس</option>
+            <option value="ديسمبر">ديسمبر</option>
+        </select>
+
+        <div class="balance-card">
+            الرصيد الحالي: <span id="current-balance">0</span>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="amount" placeholder="المبلغ">
+            <input type="text" id="desc" placeholder="الوصف (مثلاً: رواتب)">
+            <button onclick="addTransaction('in')">إيداع (+)</button>
+            <button onclick="addTransaction('out')" style="background: #333;">صرف (-)</button>
+        </div>
+
+        <button onclick="carryForward()" style="background: #555;">ترحيل للشهر التالي</button>
+        <button onclick="resetData()" style="background: #000; border: 1px solid #800000;">تصفير الشهر</button>
+        <button onclick="changePass()" style="background: #222;">تغيير كلمة المرور</button>
+
+        <h3>سجل العمليات</h3>
+        <table id="log-table">
+            <thead>
+                <tr>
+                    <th>النوع</th>
+                    <th>المبلغ</th>
+                    <th>الوصف</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        // الترحيب لمدة ثانية
+        setTimeout(() => {
+            document.getElementById('splash-screen').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+        }, 1500);
+
+        let password = localStorage.getItem('appPass') || "1234";
+        let data = JSON.parse(localStorage.getItem('financeData')) || {};
+
+        function checkLogin() {
+            let input = document.getElementById('pass-input').value;
+            if (input === password) {
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+                updateUI();
+            } else {
+                alert("كلمة المرور خاطئة!");
+            }
+        }
+
+        function addTransaction(type) {
+            let month = document.getElementById('month-select').value;
+            let amt = parseFloat(document.getElementById('amount').value);
+            let dsc = document.getElementById('desc').value;
+
+            if (!amt || !dsc) return alert("يرجى ملء البيانات");
+
+            if (!data[month]) data[month] = [];
+            data[month].push({ type: type === 'in' ? 'إيداع' : 'صرف', amount: amt, desc: dsc });
+            
+            saveAndRefresh();
+        }
+
+        function updateUI() {
+            let month = document.getElementById('month-select').value;
+            let list = data[month] || [];
+            let tableBody = document.querySelector("#log-table tbody");
+            tableBody.innerHTML = "";
+            
+            let balance = 0;
+            list.forEach(item => {
+                balance += (item.type === 'إيداع' || item.type === 'ترحيل') ? item.amount : -item.amount;
+                tableBody.innerHTML += `<tr><td>${item.type}</td><td>${item.amount}</td><td>${item.desc}</td></tr>`;
+            });
+
+            document.getElementById('current-balance').innerText = balance;
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('financeData', JSON.stringify(data));
+            updateUI();
+            document.getElementById('amount').value = "";
+            document.getElementById('desc').value = "";
+        }
+
+        function resetData() {
+            let p = prompt("أدخل كلمة المرور للتصفير:");
+            if (p === password) {
+                let month = document.getElementById('month-select').value;
+                data[month] = [];
+                saveAndRefresh();
+            }
+        }
+
+        function changePass() {
+            let old = prompt("كلمة المرور الحالية:");
+            if (old === password) {
+                password = prompt("كلمة المرور الجديدة:");
+                localStorage.setItem('appPass', password);
+                alert("تم التغيير!");
+            }
+        }
+
+        function carryForward() {
+            let month = document.getElementById('month-select').value;
+            let balance = parseFloat(document.getElementById('current-balance').innerText);
+            let nextMonth = prompt("أدخل اسم الشهر التالي للترحيل إليه:");
+            
+            if(nextMonth) {
+                if (!data[nextMonth]) data[nextMonth] = [];
+                data[nextMonth].push({ type: 'ترحيل', amount: balance, desc: `رصيد مرحل من ${month}` });
+                saveAndRefresh();
+                alert("تم الترحيل بنجاح!");
+            }
+        }
+    </script>
+</body>
+</html>
